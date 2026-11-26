@@ -78,6 +78,23 @@ def main(directory):
     fig.suptitle('Held-out linear factor recovery R2 (train-only probe fitting)')
     fig.savefig(root/'factor_recovery.png', dpi=160)
     plt.close(fig)
+    if (root/'probe_controls.json').exists():
+        controls = json.loads((root/'probe_controls.json').read_text())
+        if all(v in controls.get(c, {}) for c in conditions for v in variants[1:]):
+            fig, axes = plt.subplots(2, 4, figsize=(13, 6), constrained_layout=True)
+            for i, condition in enumerate(conditions):
+                for j, variant in enumerate(variants[1:]):
+                    matrix = np.array([controls[condition][variant][f'branch_{b}']['phasewise_linear_R2'] for b in range(2)])
+                    axes[i, j].imshow(matrix, vmin=0, vmax=1, cmap='Blues')
+                    for b in range(2):
+                        for k in range(2):
+                            axes[i, j].text(k, b, f'{matrix[b,k]:.3f}', ha='center', va='center', color='white' if matrix[b,k]>.5 else 'black')
+                    axes[i, j].set_xticks([0, 1], ['slow factor', 'fast factor'])
+                    axes[i, j].set_yticks([0, 1], ['z_s view', 'z_f view'])
+                    axes[i, j].set_title(f'{condition}: M{j+1}')
+            fig.suptitle('Held-out phase-specific linear R2: accounting for patch position')
+            fig.savefig(root/'factor_recovery_phasewise.png', dpi=160)
+            plt.close(fig)
     fig, axes = plt.subplots(2, 3, figsize=(13, 6), constrained_layout=True)
     for i, condition in enumerate(conditions):
         z, events = generate(300, manifest['args']['data_seed']*100, condition)
@@ -102,6 +119,12 @@ def main(directory):
               'This pilot uses the official shared-state architecture with two 4D regularization views.',
               'It does not establish identification of independent 2D physical factors.',
               'Check comparison activation in summary.csv before interpreting M2-versus-M4 differences.',
+              f"All comparison activation fractions zero: {all(r.get('comparison_active_fraction', 0) == 0 for r in rows)}.",
+              f"All comparison-ablation checkpoint pairs identical: {all(provenance['checkpoint_comparisons'].values())} (provenance_checks.json).",
+              'Pooled linear probes ignore patch position and substantially understate recoverable information.',
+              'Use factor_recovery_phasewise.png and probe_controls.json for phase-specific and nonlinear controls.',
+              'A positive CRPS interaction is the predicted direction for crossover degradation; inspect its sign and replicate before drawing conclusions.',
+              'Do not generalize this one-seed result to the paper or to multi-seed performance.',
               'See README.md for data, loss, probe alignment and limitations.']
     (root/'RESULTS.md').write_text('\n'.join(lines)+'\n')
     print(json.dumps(rows, indent=2))
