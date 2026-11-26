@@ -91,3 +91,17 @@ CUDA_VISIBLE_DEVICES=2 OPENBLAS_NUM_THREADS=2 python experiments/speed_innovatio
 The output directory must not already exist, preventing accidental overwrite.
 Use `tail -f` on the redirected stdout log to see epoch progress. Do not commit
 generated datasets, checkpoints or raw predictions to GitHub.
+
+## Completed pilot (2026-11-26)
+
+[Results and numerical evidence](results/pilot_20261126_v1/RESULTS.md) cover all
+eight 20-epoch fits and two oracle evaluations. Training code is commit
+`5674658a5b0b67b0c638a16f93cf64a958397550`; source hashes were verified after training.
+
+The comparison loss was inactive in every training batch. M1/M3 and M2/M4 best
+checkpoints are exactly equal in each condition. The CRPS interaction is
+-0.006305; this single-seed pilot does not support the predicted crossover
+degradation. Phase-specific and nonlinear probes recover information about both
+factors from both views, so a low pooled linear-probe score is not evidence of
+missing factor information. These results warrant auditing the paper-to-code
+constraint mapping before launching a large confirmatory study.

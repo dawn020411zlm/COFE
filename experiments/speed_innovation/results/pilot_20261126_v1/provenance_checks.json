@@ -1,0 +1,18 @@
+{
+  "runner": {
+    "sha256": "4a4b49c34c81a9da5ecb06d5b303268e1760538d73039ca19f951bead0354fb6",
+    "matches_training_commit": true
+  },
+  "upstream_model": {
+    "sha256": "a40bfae15107677c42f9f1c3f96073e7f3c27a72fd0c142c9ed76246f9b195eb",
+    "matches_training_commit": true
+  },
+  "training_commit": "5674658a5b0b67b0c638a16f93cf64a958397550",
+  "analysis_commit": "a76a429d23d9f74804f1c45f3821a2a00af8134f",
+  "checkpoint_comparisons": {
+    "S1:M1_no_constraints==M3_no_sparse": true,
+    "S1:M2_full==M4_no_comparison": true,
+    "S2:M1_no_constraints==M3_no_sparse": true,
+    "S2:M2_full==M4_no_comparison": true
+  }
+}
