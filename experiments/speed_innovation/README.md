@@ -65,8 +65,12 @@ Post-training linear probes fit on training trajectories and evaluate on test
 trajectories. Their inputs are each 4D regularization view and their targets are
 the aligned 2D true factors. Event detection uses a linear logistic probe;
 dense-event AUROC is undefined and omitted. Low probe scores alone do not prove
-absence of nonlinear information. Nonlinear probes, plots, S3/S4, nonlinear
-mixing and multi-seed confirmatory runs are follow-up stages.
+absence of nonlinear information. `probe_checks.py` adds phase-specific linear
+probes, fixed-budget nonlinear probes (64/64 hidden units, 60 epochs, at most
+12000 training rows), and separate probes augmented with context mean/std.
+It also verifies that observed-space linear probes recover the synthetic factors.
+Probe hyperparameters are fixed without consulting test targets. S3/S4, nonlinear
+mixing and multi-seed confirmatory runs remain follow-up stages.
 
 The paired CRPS interaction is `(M2_S2-M1_S2)-(M2_S1-M1_S1)`; positive means the
 constraint-associated penalty increases under S2 in this pilot. This does not
@@ -80,6 +84,8 @@ From the repository root in the existing COFE environment:
 ```bash
 python experiments/speed_innovation/checks.py
 CUDA_VISIBLE_DEVICES=2 python -u experiments/speed_innovation/pilot.py --out runs/speed_innovation_pilot
+python experiments/speed_innovation/report.py runs/speed_innovation_pilot
+CUDA_VISIBLE_DEVICES=2 OPENBLAS_NUM_THREADS=2 python experiments/speed_innovation/probe_checks.py runs/speed_innovation_pilot
 ```
 
 The output directory must not already exist, preventing accidental overwrite.
