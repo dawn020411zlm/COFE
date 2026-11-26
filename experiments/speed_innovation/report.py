@@ -2,12 +2,15 @@
 import argparse
 import csv
 import json
+import hashlib
+import subprocess
 from pathlib import Path
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from pilot import generate
+import torch
+from pilot import generate, ROOT
 
 
 def main(directory):
@@ -16,6 +19,23 @@ def main(directory):
     manifest = json.loads((root/'manifest.json').read_text())
     conditions = ['S1', 'S2']
     variants = ['Oracle', 'M1_no_constraints', 'M2_full', 'M3_no_sparse', 'M4_no_comparison']
+    provenance = {}
+    training_commit = '5674658a5b0b67b0c638a16f93cf64a958397550'
+    for name, path, key in [('runner', 'experiments/speed_innovation/pilot.py', 'runner_sha256'),
+                            ('upstream_model', 'probts/model/nn/prob/COFE.py', 'source_sha256')]:
+        content = subprocess.check_output(['git', 'show', f'{training_commit}:{path}'], cwd=ROOT)
+        digest = hashlib.sha256(content).hexdigest()
+        assert digest == manifest[key], f'Runtime hash mismatch: {name}'
+        provenance[name] = {'sha256': digest, 'matches_training_commit': True}
+    provenance['training_commit'] = training_commit
+    provenance['analysis_commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    provenance['checkpoint_comparisons'] = {}
+    for condition in conditions:
+        for a, b in [('M1_no_constraints', 'M3_no_sparse'), ('M2_full', 'M4_no_comparison')]:
+            left = torch.load(root/condition/a/'best.pt', map_location='cpu')
+            right = torch.load(root/condition/b/'best.pt', map_location='cpu')
+            provenance['checkpoint_comparisons'][f'{condition}:{a}=={b}'] = all(torch.equal(left[k], right[k]) for k in left)
+    (root/'provenance_checks.json').write_text(json.dumps(provenance, indent=2))
     rows = []
     for condition in conditions:
         for variant in variants:
