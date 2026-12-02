@@ -1,0 +1,91 @@
+{
+  "args": {
+    "check": false,
+    "csv": "/212026085405005/COFE/datasets/ETT-small/ETTh1.csv",
+    "out": "runs/interfaces_v1",
+    "variants": [
+      "cofe",
+      "prior",
+      "prior_scale",
+      "mean_det",
+      "mean_no_revin",
+      "mean_prob"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "epochs": 15,
+    "train_windows": 2048,
+    "context": 96,
+    "horizon": 96,
+    "mean_window": 25,
+    "batch": 64,
+    "lr": 0.001,
+    "train_samples": 8,
+    "val_samples": 50,
+    "samples": 100,
+    "device": "cuda"
+  },
+  "model": {
+    "seq_len": 96,
+    "pred_len": 96,
+    "patch_len": 24,
+    "multistep": true,
+    "dynamic_dim": 128,
+    "hidden_layers": 2,
+    "hidden_dim": 256,
+    "n_vars": 7,
+    "d_model": 128,
+    "d_ff": 256,
+    "e_layers": 1,
+    "dropout": 0.1,
+    "activation": "relu",
+    "n_heads": 8,
+    "factor": 3,
+    "sample_schedule": 10
+  },
+  "data_audit": {
+    "rows": 17420,
+    "channels": 7,
+    "train_end": 8640,
+    "val_end": 11520,
+    "test_end": 14400,
+    "train_mean": [
+      7.937742233276367,
+      2.02103853225708,
+      5.079770565032959,
+      0.746185839176178,
+      2.7817623615264893,
+      0.7884531021118164,
+      17.12826156616211
+    ],
+    "train_std": [
+      5.812748908996582,
+      2.090104579925537,
+      5.51879358291626,
+      1.9263792037963867,
+      1.0235226154327393,
+      0.6302366852760315,
+      9.176490783691406
+    ]
+  },
+  "data_sha256": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+  "train_indices_sha256": "836d5138fbb1ebc97bbabe5eb8c75f8f6dc6b9d45bc6bd6d99134d28744c42d0",
+  "git_commit": "eb71ed89f44c071cc31403c449f6648505508721",
+  "git_status": "?? runs/",
+  "source_hashes": {
+    "experiments/timeapn_prob/run.py": "f273a8dd6c905acc4f2e813d81b58041ee921c015974aa668234cf259be860e0",
+    "experiments/timeapn_prob/model.py": "e57097552021d3ab61c748ee148cadff6928aaea1111696a0418ae0cc32edeca",
+    "experiments/timeapn_prob/mean_reference.py": "d5d89e27d1a2c9eb0efd8d26c4ad8521dae67b923099e12a9418d0aa6c27e3f0",
+    "experiments/candidate_a/common.py": "4a4b49c34c81a9da5ecb06d5b303268e1760538d73039ca19f951bead0354fb6",
+    "probts/model/nn/prob/COFE.py": "a40bfae15107677c42f9f1c3f96073e7f3c27a72fd0c142c9ed76246f9b195eb"
+  },
+  "timeapn_reference": "https://github.com/y563642-max/timeapn/tree/59145a5d38cd3854d72508a4bba6ff75b3c7e26e",
+  "torch": "2.2.2+cu118",
+  "numpy": "1.26.4",
+  "cuda": "11.8",
+  "gpu": "NVIDIA A40",
+  "protocol": "pilot: train-only standardization, 2048 windows by default, validation CRPS checkpoint; no test selection"
+}
