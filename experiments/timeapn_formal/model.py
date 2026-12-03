@@ -80,12 +80,15 @@ class FormalCOFE(COFEModel):
     def __init__(self,d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                  multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta=.001,
                  weight_l1=.001,weight_con=.01,zero_threshold=1e-5,sample_schedule=5,
-                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,**kwargs):
+                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,full_output_loss=False,**kwargs):
         super().__init__(d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                          multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta,
                          weight_l1,weight_con,zero_threshold,sample_schedule,**kwargs)
         if variant not in ['B1','B2','B3','B4','C1','C2']:raise ValueError(variant)
         self.variant=variant
+        self.full_output_loss=full_output_loss
+        if full_output_loss and variant!='B2':
+            raise ValueError('Full-output loss ablation is restricted to B2')
         self.mean_window=mean_window
         self.mean_weight,self.phase_weight,self.spectral_weight=mean_weight,phase_weight,spectral_weight
         if variant in ['C1','C2']:
@@ -132,7 +135,9 @@ class FormalCOFE(COFEModel):
         target,mean,_,_=self.decompose(y)
         detached=copy.copy(batch_data)
         detached.past_target_cdf=residual
-        detached.future_target_cdf=target
+        # Translation of the output distribution: log p_Y(y) = log p_R(y-mhat).
+        # Keep mhat attached so both NLL and forecast MSE train both branches.
+        detached.future_target_cdf=y-mhat if self.full_output_loss else target
         # Direct call retains official NLL gate, KL and sparsity weights.
         base=super().loss(detached,threshold)
         loss=base+self.mean_weight*F.mse_loss(mhat,mean.detach())

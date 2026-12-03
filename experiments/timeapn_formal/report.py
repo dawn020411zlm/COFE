@@ -25,9 +25,10 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('out', type=Path)
     p.add_argument('--intervals', action='store_true')
+    p.add_argument('--variants', nargs='+', default=['B1', 'B2', 'B3', 'B4', 'C1', 'C2'])
     args = p.parse_args()
     runs, groups = [], {}
-    for variant in ('B1', 'B2', 'B3', 'B4', 'C1', 'C2'):
+    for variant in args.variants:
         for seed in range(5):
             job = args.out / f'{variant}_s{seed}'
             record = {'variant': variant, 'seed': seed, 'state': 'pending'}
