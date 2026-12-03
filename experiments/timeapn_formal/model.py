@@ -80,13 +80,17 @@ class FormalCOFE(COFEModel):
     def __init__(self,d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                  multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta=.001,
                  weight_l1=.001,weight_con=.01,zero_threshold=1e-5,sample_schedule=5,
-                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,full_output_loss=False,**kwargs):
+                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,full_output_loss=False,mean_gradient='both',**kwargs):
         super().__init__(d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                          multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta,
                          weight_l1,weight_con,zero_threshold,sample_schedule,**kwargs)
         if variant not in ['B1','B2','B3','B4','C1','C2']:raise ValueError(variant)
         self.variant=variant
         self.full_output_loss=full_output_loss
+        self.mean_gradient=mean_gradient
+        if mean_gradient not in ['both','none','mse']:raise ValueError(mean_gradient)
+        if mean_gradient!='both' and not full_output_loss:
+            raise ValueError('Gradient ablations require full-output loss')
         if full_output_loss and variant!='B2':
             raise ValueError('Full-output loss ablation is restricted to B2')
         self.mean_window=mean_window
@@ -139,7 +143,10 @@ class FormalCOFE(COFEModel):
         # Keep mhat attached so both NLL and forecast MSE train both branches.
         detached.future_target_cdf=y-mhat if self.full_output_loss else target
         # Direct call retains official NLL gate, KL and sparsity weights.
-        base=super().loss(detached,threshold)
+        if self.full_output_loss and self.mean_gradient!='both':
+            base=self.gradient_ablation_loss(residual,y,mhat,threshold)
+        else:
+            base=super().loss(detached,threshold)
         loss=base+self.mean_weight*F.mse_loss(mhat,mean.detach())
         if phase is not None:
             # Train-only auxiliary prediction; no frozen backbone. Circular target
@@ -163,6 +170,20 @@ class FormalCOFE(COFEModel):
                 circ=(energy*(1-(unit_a*unit_b.conj()).real)).mean()
                 loss=loss+self.spectral_weight*(amp+circ)
         return loss
+
+    def gradient_ablation_loss(self,residual,y,mhat,threshold):
+        # Mirror the official objective, changing only the mean-target gradients.
+        self.model.train()
+        rec,prior,dist,slow,fast=self.forward(residual)
+        mse_mean=mhat if self.mean_gradient=='mse' else mhat.detach()
+        rec_loss=F.mse_loss(rec,residual)+F.mse_loss(dist.loc,y-mse_mean)
+        nll=-dist.log_prob(y-mhat.detach()).mean()
+        sparsity_s=torch.sigmoid(10.*(1e-5-slow.abs())).mean()
+        sparsity_f=torch.sigmoid(10.*(1e-5-fast.abs())).mean()
+        gate=1 if nll<threshold else 0
+        return (rec_loss+gate*nll+self.weight_beta*self.kld_loss(prior)
+                +self.weight_l1*(1-sparsity_s)
+                +self.weight_con*max(.2,sparsity_s-sparsity_f))
 
     @torch.no_grad()
     def forecast(self,batch_data,num_samples=None):
