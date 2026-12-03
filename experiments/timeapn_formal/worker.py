@@ -21,7 +21,8 @@ manifest={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,t
           'B0':'excluded by explicit user instruction',
           'source_hashes':{str(f.relative_to(root)):hashlib.sha256(f.read_bytes()).hexdigest()
                            for f in [root/'run.py',root/'probts/model/forecast_module.py',
-                                     root/'probts/utils/evaluator.py',root/'experiments/timeapn_formal/model.py']}}
+                                     root/'probts/utils/evaluator.py',root/'experiments/timeapn_formal/model.py',
+                                     root/'experiments/timeapn_formal/run_formal.py']}}
 (out/f'manifest_gpu{a.gpu}.json').write_text(json.dumps(manifest,indent=2))
 failures=[]
 for seed in range(5):
@@ -29,7 +30,7 @@ for seed in range(5):
         name=f'{v}_s{seed}';job=out/name
         if job.exists():raise RuntimeError(f'Run already exists: {job}')
         job.mkdir()
-        cmd=[sys.executable,'run.py','--config',f'experiments/timeapn_formal/{v}.yaml',
+        cmd=[sys.executable,'experiments/timeapn_formal/run_formal.py','--config',f'experiments/timeapn_formal/{v}.yaml',
              '--seed_everything',str(seed),'--data.data_manager.init_args.path','/212026085405005/COFE/datasets',
              '--data.data_manager.init_args.dataset','etth1',
              '--data.data_manager.init_args.context_length','96',

@@ -66,6 +66,10 @@ interior in auxiliary diagnostics. Main official evaluator must remain intact.
 Then run official CLI smoke tests for each variant before launching the worker.
 Workers keep command files, resolved Lightning configs, all checkpoints,
 console logs, exit status and wall times. GPU memory/timing callbacks are retained.
+The experiment entry point subclasses the official CLI only to disable duplicate
+logger hyperparameter YAML serialization of live model/data objects. Stack traces
+showed this consumed minutes at fit/test startup. Checkpoint hyperparameters and
+the resolved CLI config remain saved; training, evaluation and selection are inherited.
 Never overwrite a run directory. Aggregate completed results with ddof=0 and
 show failures; compare new variants pairwise where seed matching is available.
 Historical and official comparisons use aggregate means only.
