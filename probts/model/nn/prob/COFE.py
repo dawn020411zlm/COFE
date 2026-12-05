@@ -69,6 +69,10 @@ class transition_zNN(nn.Module):
 
             mu = self.fc_mu(h)
             logvar = self.fc_logvar(h)
+            # Opt-in numerical stability experiment; official behavior is default.
+            bound = getattr(self, 'logvar_bound', None)
+            if bound is not None:
+                logvar = logvar.clamp(-bound, bound)
             var = torch.exp(logvar) + 1e-6
 
             predictions.append(mu)

@@ -80,12 +80,15 @@ class FormalCOFE(COFEModel):
     def __init__(self,d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                  multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta=.001,
                  weight_l1=.001,weight_con=.01,zero_threshold=1e-5,sample_schedule=5,
-                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,full_output_loss=False,mean_gradient='both',**kwargs):
+                 variant='B1',mean_window=25,mean_weight=1.,phase_weight=1.,spectral_weight=.1,full_output_loss=False,mean_gradient='both',transition_logvar_bound=None,**kwargs):
         super().__init__(d_model,d_ff,e_layers,dropout,activation,n_heads,factor,patch_len,
                          multistep,dynamic_dim,hidden_layers,hidden_dim,weight_beta,
                          weight_l1,weight_con,zero_threshold,sample_schedule,**kwargs)
         if variant not in ['B1','B2','B3','B4','C1','C2']:raise ValueError(variant)
         self.variant=variant
+        if transition_logvar_bound is not None:
+            if transition_logvar_bound<=0:raise ValueError('Logvar bound must be positive')
+            self.model.transition_z.logvar_bound=float(transition_logvar_bound)
         self.full_output_loss=full_output_loss
         self.mean_gradient=mean_gradient
         if mean_gradient not in ['both','none','mse']:raise ValueError(mean_gradient)
